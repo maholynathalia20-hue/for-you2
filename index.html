@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Pour Toi</title>
+    <style>
+        :root {
+            --bg-color: #fdfaf6; /* Couleur papier crème */
+            --text-color: #1a1a1a;
+            --blue-heart: #007bff;
+        }
+        
+        body {
+            background-color: #e0e0e0; /* Fond gris pour faire ressortir l'enveloppe */
+            color: var(--text-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+            transition: background-color 1.5s ease-in-out;
+        }
+
+        /* Scène de l'Enveloppe */
+        #envelope-scene {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: opacity 1s ease-in-out, transform 1s ease-in-out;
+        }
+
+        .envelope {
+            width: 280px;
+            height: 180px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Le rabat triangulaire de l'enveloppe */
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 140px solid transparent;
+            border-right: 140px solid transparent;
+            border-top: 100px solid #f2f2f2;
+            border-radius: 8px 8px 0 0;
+            z-index: 2;
+            transition: transform 0.6s ease-in-out, border-top-color 0.6s ease-in-out;
+            transform-origin: top;
+        }
+
+        /* Le sceau cœur bleu interactif */
+        .seal-heart {
+            font-size: 40px;
+            color: var(--blue-heart);
+            position: absolute;
+            top: 75px;
+            z-index: 3;
+            cursor: pointer;
+            transition: transform 0.3s ease, opacity 0.4s ease-in-out;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .seal-heart:active {
+            transform: scale(0.9);
+        }
+
+        .click-prompt {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+            animation: pulseText 2s infinite;
+            font-family: monospace;
+        }
+
+        /* États d'animation pour l'ouverture */
+        .envelope-open .envelope-flap {
+            transform: rotateX(180deg);
+            border-top-color: #fff;
+        }
+
+        .envelope-open .seal-heart {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .scene-fade-out {
+            opacity: 0;
+            transform: scale(0.9);
+            pointer-events: none;
+        }
+
+        /* Scène de la Lettre */
+        #letter-scene {
+            display: none;
+            opacity: 0;
+            width: 100%;
+            max-width: 540px;
+            background-color: var(--bg-color);
+            padding: 40px 24px;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: opacity 1.5s ease-in-out;
+            position: absolute;
+            top: 40px;
+            align-self: flex-start;
+        }
+
+        .letter-content {
+            line-height: 1.625;
+            white-space: pre-wrap;
+            font-size: 16px;
+            letter-spacing: -0.011em;
+            transition: opacity 2s ease-in-out;
+        }
+
+        /* Cœur final interactif */
+        #heart-final-container {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            animation: pulse 2s infinite ease-in-out;
+            opacity: 0;
+            transition: opacity 2.5s ease-in-out;
+            z-index: 10;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.08); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        @keyframes pulseText {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SCÈNE 1 : L'ENVELOPPE FERMÉE -->
+    <div id="envelope-scene">
+        <div class="envelope" id="envelope">
+            <div class="envelope-flap"></div>
+            <div class="seal-heart" id="start-heart">💙</div>
+        </div>
+        <div class="click-prompt">Clique sur le cœur pour ouvrir</div>
+    </div>
+
+    <!-- SCÈNE 2 : LA LETTRE QUI S'ÉCRIT -->
+    <div id="letter-scene">
+        <div id="letter" class="letter-content"></div>
+    </div>
+
+    <!-- FINAL : LE CŒUR BLEU REVENU -->
+    <div id="heart-final-container">💙</div>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').catch(err => console.log(err));
+        }
+
+        const text = `For today, I want to wish you a happy birthday, for the years to come, I want to wish you a happy life. \n\nFrom Akon :Be with you,Lowis:Ngoma anao through Ljo:Mamy, Roostman:Ranomasoko, Shania Twain:you're still the one, Tate McRae:you broke me first, Alison:Aiza ho aiza, to ending up with Ambondrona :Ampy ahy, Nelly :Just a dream. \n\nWe are old enough to know there is nothing left between us and I know you are happy now, I saw you being the happiness of another woman while I was crying and questioning myself "Was it really my fault if we didn't end up together? ".It's not the kind of love I've been praying for ,only God know how much I've loved you through these years.\n\nI'm sorry for not being good for you , for not telling you I love you,for not being there for you , I know you found the perfect one so I want to wish you a good life which mean : being healthy, having good relationship, good incoming, stable life , I know you'll accomplish these perfectly and never forget to put your life between God's hands.\n\nThis letter comes to an end , thank you for everything you've done for me,thanks for being there in the good and bad,sadness and happiness moment in my life,you know it's a bit difficult to imagine you spending your life beside someone else and mine too but we're going to pass through it.\n\nLike your name is " ho Hambinintsoa amin'ny fiainana lessy ".\n\nI know my taste in music is a bit old-fashioned, but listen to them and you'll understand what I mean..(Njila:Iriko) /// ABBA: The winner takes it all 𓁹\n\nFarewell♡`;
+
+        const envelopeScene = document.getElementById('envelope-scene');
+        const envelope = document.getElementById('envelope');
+        const startHeart = document.getElementById('start-heart');
+        const letterScene = document.getElementById('letter-scene');
+        const letterElement = document.getElementById('letter');
+        const heartFinalContainer = document.getElementById('heart-final-container');
+        
+        let index = 0;
+        let interval;
+
+        function typeWriter() {
+            if (index < text.length) {
+                letterElement.textContent += text.charAt(index);
+                index++;
+                window.scrollTo({
+                    top: document.body.scrollHeight,
+                    behavior: 'smooth'
+                });
+                setTimeout(typeWriter, 30 + Math.random() * 10);
+            } else {
+                setTimeout(fadeOutLetterAndShowFinalHeart, 6000);
+            }
+        }
+
+        function openEnvelope() {
+            envelope.classList.add('envelope-open');
+
+            setTimeout(() => {
+                envelopeScene.classList.add('scene-fade-out');
+            }, 800);
+
+            setTimeout(() => {
+                envelopeScene.style.display = 'none';
+                
+                document.body.style.backgroundColor = '#fdfaf6'; 
+                document.body.style.alignItems = 'flex-start'; 
+                document.body.style.overflow = 'visible'; 
+                letterScene.style.display = 'block';
+                
+                setTimeout(() => {
+                    letterScene.style.opacity = '1';
+                    setTimeout(typeWriter, 1000);
+                }, 100);
+                
+            }, 1800);
+        }
+
+        function fadeOutLetterAndShowFinalHeart() {
+            letterElement.style.opacity = '0';
+            setTimeout(() => {
+                letterScene.style.display = 'none';
+                document.body.style.backgroundColor = '#e0e0e0'; // Retour au fond initial
+                document.body.style.alignItems = 'center';
+                document.body.style.overflow = 'hidden';
+                
+                heartFinalContainer.style.display = 'block';
+                setTimeout(() => {
+                    heartFinalContainer.style.opacity = '1';
+                }, 100);
+            }, 2500);
+        }
+
+        function resetAndReplay() {
+            // Cacher le cœur final doucement
+            heartFinalContainer.style.opacity = '0';
+            
+            setTimeout(() => {
+                heartFinalContainer.style.display = 'none';
+                index = 0;
+                letterElement.textContent = "";
+                
+                // Ré-afficher le papier à lettres directement
+                document.body.style.backgroundColor = '#fdfaf6';
+                document.body.style.alignItems = 'flex-start';
+                document.body.style.overflow = 'visible';
+                letterScene.style.display = 'block';
+                letterElement.style.opacity = '1';
+                
+                setTimeout(typeWriter, 1000);
+            }, 1500);
+        }
+
+        // Événements de clic
+        startHeart.addEventListener('click', openEnvelope);
+        heartFinalContainer.addEventListener('click', resetAndReplay);
+
+    </script>
+</body>
+</html>
